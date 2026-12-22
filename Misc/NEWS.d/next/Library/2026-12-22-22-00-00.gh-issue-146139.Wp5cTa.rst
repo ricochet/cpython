@@ -1,0 +1,3 @@
+Fix :func:`socket.socketpair` on WASI: wait for the client socket to finish
+connecting. Previously, writing to it could fail, so threads were unable to wake
+up an :mod:`asyncio` event loop and :func:`asyncio.to_thread` could hang.

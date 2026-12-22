@@ -655,6 +655,13 @@ def _fallback_socketpair(family=AF_INET, type=SOCK_STREAM, proto=0):
                 pass
             csock.setblocking(True)
             ssock, _ = lsock.accept()
+            if sys.platform == "wasi":
+                # The client socket may not have finished connecting yet, and
+                # can't be used until something waits for it (gh-146139).
+                import selectors
+                with selectors.DefaultSelector() as selector:
+                    selector.register(csock, selectors.EVENT_WRITE)
+                    selector.select()
         except:
             csock.close()
             raise
@@ -664,22 +671,18 @@ def _fallback_socketpair(family=AF_INET, type=SOCK_STREAM, proto=0):
     # Authenticating avoids using a connection from something else
     # able to connect to {host}:{port} instead of us.
     # We expect only AF_INET and AF_INET6 families.
-    #
-    # Note that we skip this on WASI because on that platorm the client socket
-    # may not have finished connecting by the time we've reached this point (gh-146139).
-    if sys.platform != "wasi":
-        try:
-            if (
-                    ssock.getsockname() != csock.getpeername()
-                    or csock.getsockname() != ssock.getpeername()
-            ):
-                raise ConnectionError("Unexpected peer connection")
-        except:
-            # getsockname() and getpeername() can fail
-            # if either socket isn't connected.
-            ssock.close()
-            csock.close()
-            raise
+    try:
+        if (
+                ssock.getsockname() != csock.getpeername()
+                or csock.getsockname() != ssock.getpeername()
+        ):
+            raise ConnectionError("Unexpected peer connection")
+    except:
+        # getsockname() and getpeername() can fail
+        # if either socket isn't connected.
+        ssock.close()
+        csock.close()
+        raise
 
     return (ssock, csock)
 

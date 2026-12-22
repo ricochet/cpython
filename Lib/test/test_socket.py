@@ -5484,6 +5484,18 @@ class PurePythonSocketPairTest(SocketPairTest):
     def _test_ipv6(self):
         pass
 
+    def test_usable_immediately(self):
+        # gh-146139: On WASI, the second socket wasn't connected yet.
+        a, b = socket.socketpair(socket.AF_INET)
+        with a, b:
+            b.sendall(MSG)
+            self.assertEqual(a.recv(1024), MSG)
+            a.sendall(MSG)
+            self.assertEqual(b.recv(1024), MSG)
+
+    def _test_usable_immediately(self):
+        pass
+
     def test_injected_authentication_failure(self):
         orig_getsockname = socket.socket.getsockname
         inject_sock = None

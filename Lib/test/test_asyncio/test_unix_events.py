@@ -56,6 +56,8 @@ def close_pipe_transport(transport):
 
 
 @unittest.skipUnless(signal, 'Signals are not supported')
+@unittest.skipUnless(hasattr(signal, 'valid_signals'),
+                     'need signal.valid_signals()')
 class SelectorEventLoopSignalTests(test_utils.TestCase):
 
     def setUp(self):

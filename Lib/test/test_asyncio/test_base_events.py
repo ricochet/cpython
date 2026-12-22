@@ -2142,6 +2142,8 @@ class BaseEventLoopWithSelectorTests(test_utils.TestCase):
         self.assertRaises(
             OSError, self.loop.run_until_complete, coro)
 
+    @unittest.skipUnless(hasattr(socket, 'SO_BROADCAST'),
+                         'need socket.SO_BROADCAST')
     def test_create_datagram_endpoint_allow_broadcast(self):
         protocol = MyDatagramProto(create_future=True, loop=self.loop)
         self.loop.sock_connect = sock_connect = mock.Mock()
@@ -2320,6 +2322,8 @@ class BaseEventLoopWithSelectorTests(test_utils.TestCase):
 
     @unittest.skipIf(sys.platform == 'vxworks',
                     "SO_BROADCAST is enabled by default on VxWorks")
+    @unittest.skipUnless(hasattr(socket, 'SO_BROADCAST'),
+                         'need socket.SO_BROADCAST')
     def test_create_datagram_endpoint_sockopts(self):
         # Socket options should not be applied unless asked for.
         # SO_REUSEPORT is not available on all platforms.
@@ -2450,6 +2454,8 @@ class BaseEventLoopWithSelectorTests(test_utils.TestCase):
                 self.loop.run_until_complete(
                     self.loop.run_in_executor(None, func))
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     @mock.patch('asyncio.base_events.logger')
     def test_log_slow_callbacks(self, m_logger):
         def stop_loop_cb(loop):

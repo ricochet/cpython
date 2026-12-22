@@ -535,9 +535,10 @@ class BaseSockTestsMixin:
         with socket.socket() as s:
             s.bind(('127.0.0.1', 0))
             address = s.getsockname()
-            if support.is_apple:
-                # Apple platforms drop connections to a bound but
-                # non-listening port, so connect() would only time out.
+            if support.is_apple or support.is_wasi:
+                # Apple platforms (which can also host WASI) drop connections
+                # to a bound but non-listening port, so connect() would only
+                # time out.
                 s.close()
 
             sock = socket.socket()

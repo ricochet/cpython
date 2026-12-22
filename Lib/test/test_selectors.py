@@ -18,8 +18,7 @@ except ImportError:
     resource = None
 
 
-if support.is_emscripten or support.is_wasi:
-    raise unittest.SkipTest("Cannot create socketpair on Emscripten/WASI.")
+support.requires_working_socket(module=True)
 
 
 if hasattr(socket, 'socketpair'):
@@ -195,12 +194,13 @@ class BaseSelectorTestCase:
         else:
             raise self.skipTest("")
 
+        # socketpair() may use a selector itself.
+        rd, wr = self.make_socketpair()
         with patch as m:
             m.return_value.modify = unittest.mock.Mock(
                 side_effect=ZeroDivisionError)
             s = self.SELECTOR()
             self.addCleanup(s.close)
-            rd, wr = self.make_socketpair()
             s.register(rd, selectors.EVENT_READ)
             self.assertEqual(len(s._map), 1)
             with self.assertRaises(ZeroDivisionError):
@@ -266,6 +266,8 @@ class BaseSelectorTestCase:
         with self.assertRaises(TypeError):
             del keys[rd]
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_select(self):
         s = self.SELECTOR()
         self.addCleanup(s.close)
@@ -335,6 +337,8 @@ class BaseSelectorTestCase:
             self.assertTrue(isinstance(fd, int))
             self.assertGreaterEqual(fd, 0)
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_selector(self):
         s = self.SELECTOR()
         self.addCleanup(s.close)
@@ -397,6 +401,8 @@ class BaseSelectorTestCase:
         self.addCleanup(s.close)
         self.assertEqual(s.select(timeout=0), [])
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_timeout(self):
         s = self.SELECTOR()
         self.addCleanup(s.close)

@@ -159,6 +159,8 @@ class TestImaplib(unittest.TestCase):
         for t in self.timevalues():
             imaplib.Time2Internaldate(t)
 
+    @unittest.skipIf(support.is_wasi,
+                     "getaddrinfo() returns unusable IPv6 addresses on WASI")
     @socket_helper.skip_if_tcp_blackhole
     def test_imap4_host_default_value(self):
         # Check whether the IMAP4_PORT is truly unavailable.

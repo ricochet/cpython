@@ -1057,9 +1057,10 @@ class GeneralModuleTests(unittest.TestCase):
             socket.AF_INET6
         socket.SOCK_STREAM
         socket.SOCK_DGRAM
-        socket.SOCK_RAW
-        socket.SOCK_RDM
-        socket.SOCK_SEQPACKET
+        if not support.is_wasi:
+            socket.SOCK_RAW
+            socket.SOCK_RDM
+            socket.SOCK_SEQPACKET
         socket.SOL_SOCKET
         socket.SO_REUSEADDR
 
@@ -1141,6 +1142,7 @@ class GeneralModuleTests(unittest.TestCase):
         if not fqhn in all_host_names:
             self.fail("Error testing host resolution mechanisms. (fqdn: %s, all: %s)" % (fqhn, repr(all_host_names)))
 
+    @unittest.skipIf(support.is_wasi, "gethostbyaddr() is a stub on WASI")
     def test_host_resolution(self):
         for addr in [socket_helper.HOSTv4, '10.0.0.1', '255.255.255.255']:
             self.assertEqual(socket.gethostbyname(addr), addr)
@@ -1859,6 +1861,7 @@ class GeneralModuleTests(unittest.TestCase):
 
     @unittest.skipUnless(support.is_resource_enabled('network'),
                          'network is not enabled')
+    @unittest.skipIf(support.is_wasi, "gethostbyname_ex() is a stub on WASI")
     def test_idna(self):
         domain = 'испытание.pythontest.net'
 
@@ -6181,7 +6184,7 @@ class NetworkConnectionAttributesTest(SocketTCPTest, ThreadableTest):
     def _testFamily(self):
         self.cli = socket.create_connection((HOST, self.port),
                             timeout=support.LOOPBACK_TIMEOUT)
-        self.assertEqual(self.cli.family, 2)
+        self.assertEqual(self.cli.family, socket.AF_INET)
 
     testSourceAddress = _justAccept
     def _testSourceAddress(self):
@@ -6755,6 +6758,7 @@ class InheritanceTest(unittest.TestCase):
             with newsock:
                 self.assertEqual(newsock.get_inheritable(), False)
 
+    @unittest.skipIf(support.is_wasi, "WASI has no inheritable descriptors")
     def test_set_inheritable(self):
         sock = socket.socket()
         with sock:
@@ -6801,6 +6805,7 @@ class InheritanceTest(unittest.TestCase):
 
 @unittest.skipUnless(hasattr(socket, "SOCK_NONBLOCK"),
                      "SOCK_NONBLOCK not defined")
+@unittest.skipUnless(fcntl, "need fcntl")
 class NonblockConstantTest(unittest.TestCase):
     def checkNonblock(self, s, nonblock=True, timeout=0.0):
         if nonblock:
@@ -7445,6 +7450,7 @@ class TestMacOSTCPFlags(unittest.TestCase):
         self.assertTrue(socket.TCP_KEEPALIVE)
 
 @unittest.skipUnless(hasattr(socket, 'TCP_QUICKACK'), 'need socket.TCP_QUICKACK')
+@unittest.skipIf(support.is_wasi, 'TCP_QUICKACK is not supported on WASI')
 class TestQuickackFlag(unittest.TestCase):
     def check_set_quickack(self, sock):
         # quickack already true by default on some OS distributions

@@ -23,7 +23,7 @@ import errno
 import unittest
 from unittest import mock
 import weakref
-if sys.platform not in ('win32', 'vxworks'):
+if sys.platform not in ('win32', 'vxworks', 'wasi'):
     import tty
 
 import asyncio
@@ -574,6 +574,8 @@ class EventLoopTestsMixin:
 
         self.loop.run_until_complete(main())
 
+    @unittest.skipUnless(hasattr(signal, 'valid_signals'),
+                         'need signal.valid_signals()')
     @unittest.skipUnless(hasattr(signal, 'SIGKILL'), 'No SIGKILL')
     def test_add_signal_handler(self):
         caught = 0
@@ -812,6 +814,8 @@ class EventLoopTestsMixin:
             self.assertEqual(port, expected)
             tr.close()
 
+    @unittest.skipIf(support.is_wasi,
+                     "a refused connection may time out, depending on the host")
     @socket_helper.skip_if_tcp_blackhole
     def test_create_connection_local_addr_skip_different_family(self):
         # See https://github.com/python/cpython/issues/86508
@@ -1947,6 +1951,7 @@ class EventLoopTestsMixin:
         self.assertIsNone(loop._csock)
         self.assertIsNone(loop._ssock)
 
+    @unittest.skipUnless(hasattr(os, 'pipe'), 'need os.pipe()')
     @unittest.skipUnless(sys.platform != 'win32',
                          "Don't support pipes for Windows")
     def test_read_pipe(self):
@@ -1981,6 +1986,7 @@ class EventLoopTestsMixin:
         # extra info is available
         self.assertIsNotNone(proto.transport.get_extra_info('pipe'))
 
+    @unittest.skipUnless(hasattr(os, 'pipe'), 'need os.pipe()')
     @unittest.skipUnless(sys.platform != 'win32',
                          "Don't support pipes for Windows")
     def test_unclosed_pipe_transport(self):
@@ -2051,6 +2057,7 @@ class EventLoopTestsMixin:
         # extra info is available
         self.assertIsNotNone(proto.transport.get_extra_info('pipe'))
 
+    @unittest.skipUnless(hasattr(os, 'pipe'), 'need os.pipe()')
     @unittest.skipUnless(sys.platform != 'win32',
                          "Don't support pipes for Windows")
     def test_write_pipe(self):
@@ -2365,6 +2372,8 @@ class EventLoopTestsMixin:
         with self.assertRaises(RuntimeError):
             self.loop.run_until_complete(coro)
 
+    @unittest.skipUnless(hasattr(signal, 'valid_signals'),
+                         'need signal.valid_signals()')
     def test_close(self):
         self.loop.close()
 
@@ -2736,6 +2745,8 @@ class ReaderWriterTestsMixin:
         for _ in range(n):
             test_utils.run_briefly(self.loop)
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_reader_level_triggered(self):
         a, b = self.socketpair()
         calls = []
@@ -2755,6 +2766,8 @@ class ReaderWriterTestsMixin:
         self.assertEqual(calls, [])
         self.assertNoFdRegistrations()
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_reader_called_in_iteration_that_sees_it(self):
         # Like the selector event loop, the reader runs in the loop iteration
         # that finds the socket ready, not in a later one.
@@ -2779,6 +2792,8 @@ class ReaderWriterTestsMixin:
         self.loop.remove_reader(a)
         self.assertEqual(seen, [1])
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_reader_no_spurious_call_after_draining(self):
         a, b = self.socketpair()
         received = []
@@ -2829,6 +2844,7 @@ class ReaderWriterTestsMixin:
                 test_utils.run_until(self.loop, lambda: accepted)
             accepted[0].close()
 
+    @unittest.skipIf(support.is_wasi, "send() buffers all the data on WASI")
     def test_writer_waits_for_buffer_space(self):
         a, b = self.socketpair()
         self.fill_send_buffer(b)
@@ -2858,6 +2874,8 @@ class ReaderWriterTestsMixin:
             self.assertEqual(sock.getsockopt(socket.SOL_SOCKET,
                                              socket.SO_ERROR), 0)
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_reader_and_writer_same_socket(self):
         a, b = self.socketpair()
         self.fill_send_buffer(a)
@@ -2880,6 +2898,8 @@ class ReaderWriterTestsMixin:
         self.assertTrue(self.loop.remove_reader(b))
         self.assertNoFdRegistrations()
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_remove_writer_keeps_reader(self):
         a, b = self.socketpair()
         self.fill_send_buffer(a)
@@ -3005,6 +3025,8 @@ class ReaderWriterTestsMixin:
         self.run_briefly()
         self.assertNoFdRegistrations()
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_transport_replaces_reader(self):
         # A reader registered before a transport is created for the socket
         # is replaced by the transport: it is not called any more, even
@@ -3167,6 +3189,8 @@ class ReaderWriterTestsMixin:
         self.assertTrue(self.loop.remove_reader(b))
         self.assertEqual(received, [b'msg'])
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_reader_error(self):
         # Exceptions raised by a reader callback are passed to the exception
         # handler and do not stop the reader from being called again.
@@ -4082,16 +4106,19 @@ class UnixPipeObjectSupportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Pipe transport is'):
             self.loop.run_until_complete(connect(asyncio.Protocol, pipeobj))
 
+    @unittest.skipUnless(hasattr(os, 'pipe'), 'need os.pipe()')
     def test_read_pipe(self):
         rfd, wfd = os.pipe()
         self.addCleanup(os.close, wfd)
         self.check_accepted(self.loop.connect_read_pipe, open(rfd, 'rb', 0))
 
+    @unittest.skipUnless(hasattr(os, 'pipe'), 'need os.pipe()')
     def test_write_pipe(self):
         rfd, wfd = os.pipe()
         self.addCleanup(os.close, rfd)
         self.check_accepted(self.loop.connect_write_pipe, open(wfd, 'wb', 0))
 
+    @unittest.skipUnless(hasattr(os, 'mkfifo'), 'need os.mkfifo()')
     def test_read_fifo(self):
         path = os_helper.TESTFN
         os.mkfifo(path)
@@ -4101,6 +4128,7 @@ class UnixPipeObjectSupportTests(unittest.TestCase):
         self.addCleanup(os.close, wfd)
         self.check_accepted(self.loop.connect_read_pipe, open(rfd, 'rb', 0))
 
+    @unittest.skipUnless(hasattr(os, 'mkfifo'), 'need os.mkfifo()')
     def test_write_fifo(self):
         path = os_helper.TESTFN
         os.mkfifo(path)

@@ -2779,6 +2779,8 @@ class ExpectContinueTests(TestCase):
                 conn.close()
                 t.join()
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_body_sent_on_timeout(self):
         def client_thread(port):
             conn = client.HTTPConnection('localhost', port)
@@ -2826,6 +2828,8 @@ class ExpectContinueTests(TestCase):
             if cm.exc_value is not None:
                 raise cm.exc_value
 
+    @unittest.skipIf(support.is_wasi,
+                     "WASI may report an idle socket as readable")
     def test_manual_getresponse(self):
         def client_thread(port):
             conn = client.HTTPConnection('localhost', port)

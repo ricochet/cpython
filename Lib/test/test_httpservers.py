@@ -826,7 +826,8 @@ class SimpleHTTPServerTestCase(BaseTestCase):
 
         # chmod() doesn't work as expected on Windows, and filesystem
         # permissions are ignored by root on Unix.
-        if os.name == 'posix' and os.geteuid() != 0 and sys.platform != 'cygwin':
+        if (os.name == 'posix' and hasattr(os, 'geteuid')
+            and os.geteuid() != 0 and sys.platform != 'cygwin'):
             os.chmod(self.tempdir, 0)
             try:
                 response = self.request(self.base_url + '/')

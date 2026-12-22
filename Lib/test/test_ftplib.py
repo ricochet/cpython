@@ -107,7 +107,8 @@ class DummyFTPHandler(asynchat.async_chat):
     def __init__(self, conn, encoding=DEFAULT_ENCODING):
         asynchat.async_chat.__init__(self, conn)
         # tells the socket to handle urgent data inline (ABOR command)
-        self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_OOBINLINE, 1)
+        if hasattr(socket, 'SO_OOBINLINE'):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_OOBINLINE, 1)
         self.set_terminator(b"\r\n")
         self.in_buffer = []
         self.dtp = None
@@ -593,6 +594,8 @@ class TestFTPClass(TestCase):
 
     @unittest.skipIf(sys.platform == 'cygwin',
                      "MSG_OOB doesn't work properly on Cygwin")
+    @unittest.skipUnless(hasattr(socket, 'SO_OOBINLINE'),
+                         'need socket.SO_OOBINLINE')
     def test_abort(self):
         self.client.abort()
 

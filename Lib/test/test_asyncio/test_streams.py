@@ -1168,6 +1168,8 @@ class StreamTests(test_utils.TestCase):
         with self.assertRaisesRegex(OSError, 'boom'):
             self.loop.run_until_complete(wr.wait_closed())
 
+    @unittest.skipIf(support.is_wasi,
+                     "getaddrinfo() returns unusable IPv6 addresses on WASI")
     def test_wait_closed_connection_reset(self):
         # gh-83037: wait_closed() must not raise if the peer
         # resets the connection.

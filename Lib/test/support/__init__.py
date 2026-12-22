@@ -700,10 +700,21 @@ def requires_subprocess():
     return skipUnless(has_subprocess_support, "requires subprocess support",
                       label='requires_subprocess')
 
-# Emscripten's socket emulation and WASI sockets have limitations.
+def _has_wasi_sockets():
+    # WASI 0.1 can't create sockets.  Later versions can, but only if the
+    # host gives access to the network.
+    try:
+        import socket
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+    except (ImportError, AttributeError, OSError):
+        return False
+    return True
+
+# Emscripten's socket emulation has limitations.
 has_socket_support = not (
     is_emscripten
-    or is_wasi
+    or (is_wasi and not _has_wasi_sockets())
 )
 
 def requires_working_socket(*, module=False, globals=None):

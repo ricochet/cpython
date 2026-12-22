@@ -27,6 +27,8 @@ def main():
         "--dir {CHECKOUT}::/ "
         # For various I/O-related tests.
         "--dir /dev "
+        # For socket-related tests.
+        "--wasi inherit-network,allow-ip-name-lookup "
         # Flags involving --optimize, --codegen, --debug, --wasm, and --wasi can be kept
         # in a config file.
         # We are using such a file to act as defaults in case a user wants to override

@@ -367,6 +367,8 @@ class BaseSockTestsMixin:
         await task
         sock.close()
 
+    @unittest.skipIf(support.is_wasi,
+                     "large transfers in both directions may stall on WASI")
     def test_huge_content(self):
         with test_utils.run_test_server() as httpd:
             self.loop.run_until_complete(
@@ -422,6 +424,8 @@ class BaseSockTestsMixin:
         await task
         sock.close()
 
+    @unittest.skipIf(support.is_wasi,
+                     "large transfers in both directions may stall on WASI")
     def test_huge_content_recvinto(self):
         with test_utils.run_test_server() as httpd:
             self.loop.run_until_complete(

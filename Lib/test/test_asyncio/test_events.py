@@ -2875,7 +2875,7 @@ class ReaderWriterTestsMixin:
                                              socket.SO_ERROR), 0)
 
     @unittest.skipIf(support.is_wasi,
-                     "WASI may report an idle socket as readable")
+                     "socketpair() uses TCP, whose buffers may grow when full")
     def test_reader_and_writer_same_socket(self):
         a, b = self.socketpair()
         self.fill_send_buffer(a)
@@ -2899,7 +2899,7 @@ class ReaderWriterTestsMixin:
         self.assertNoFdRegistrations()
 
     @unittest.skipIf(support.is_wasi,
-                     "WASI may report an idle socket as readable")
+                     "socketpair() uses TCP, whose buffers may grow when full")
     def test_remove_writer_keeps_reader(self):
         a, b = self.socketpair()
         self.fill_send_buffer(a)

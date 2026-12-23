@@ -1,6 +1,7 @@
 import errno
 import os
 import random
+import select
 import selectors
 import signal
 import socket
@@ -294,6 +295,8 @@ class BaseSelectorTestCase:
 
         sock1, sock2 = self.make_socketpair()
         sock2.send(b"foo")
+        # Data sent over TCP may not be readable immediately.
+        select.select([sock1], [], [], support.SHORT_TIMEOUT)
         my_key = s.register(sock1, selectors.EVENT_READ | selectors.EVENT_WRITE)
 
         seen_read, seen_write = False, False
